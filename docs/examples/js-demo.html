@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>اختبار JS</title>
+<style>body{font-family:sans-serif;margin:20px} .box{border:2px solid #2563eb;border-radius:8px;padding:10px;margin:8px 0}
+.on{background:#dcfce7} #list li{margin:2px 0} .hide{display:none}</style></head>
+<body>
+<h1 id="title">قبل</h1>
+<div class="box" id="a">صندوق أ</div>
+<ul id="list"></ul>
+<div id="counter">0</div>
+<p id="info"></p>
+<button id="btn" onclick="document.getElementById('info').textContent='نقرة inline'">زر</button>
+<script>
+document.getElementById('title').textContent = 'بعد: JS يعمل ✓';
+const ul = document.getElementById('list');
+for (let i = 1; i <= 3; i++) { const li = document.createElement('li'); li.textContent = 'عنصر ' + i; ul.appendChild(li); }
+document.querySelector('#a').classList.add('on');
+document.querySelector('#a').style.color = 'darkgreen';
+let n = 0;
+const iv = setInterval(() => { n++; document.getElementById('counter').textContent = 'عدّاد: ' + n; if (n >= 5) clearInterval(iv); }, 50);
+setTimeout(() => { document.getElementById('info').innerHTML = '<b>مؤقت</b> اشتغل — ' + [1,2,3].map(x => x*x).join(','); }, 120);
+document.addEventListener('DOMContentLoaded', () => console.log('DOMContentLoaded', document.readyState));
+window.addEventListener('load', () => { document.body.appendChild(Object.assign(document.createElement('p'), {textContent: 'load fired; title=' + document.title})); });
+console.log('hello from js', JSON.stringify({a:1}), location.href, navigator.userAgent.slice(0,20));
+</script></body></html>
