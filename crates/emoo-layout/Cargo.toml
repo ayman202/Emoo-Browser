@@ -1,0 +1,9 @@
+[package]
+name = "emoo-layout"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+emoo-css = { path = "../emoo-css" }
+emoo-html = { path = "../emoo-html" }

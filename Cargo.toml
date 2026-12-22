@@ -1,0 +1,54 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/emoo-net",
+    "crates/emoo-shield",
+    "crates/emoo-cookies",
+    "crates/emoo-storage",
+    "crates/emoo-crypto",
+    "crates/emoo-forms",
+    "crates/emoo-workers",
+    "crates/emoo-devtools",
+    "crates/emoo-downloads",
+    "crates/emoo-history",
+    "crates/emoo-webrtc",
+    "crates/emoo-sandbox",
+    "crates/emoo-html",
+    "crates/emoo-css",
+    "crates/emoo-layout",
+    "crates/emoo-events",
+    "crates/emoo-media",
+    "crates/emoo-gpu",
+    "crates/emoo-js",
+    "crates/emoo-wasm",
+    "crates/emoo-ext",
+    "crates/emoo-i18n",
+    "crates/emoo-compat",
+    "crates/emoo-pipeline",
+    "crates/emoo-ui",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+license = "Apache-2.0"
+authors = ["Emoo Browser Team"]
+
+[workspace.dependencies]
+tokio = { version = "1.43", features = ["rt-multi-thread", "net", "time", "sync", "macros"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+aho-corasick = "1.1"
+rustc-hash = "2.1"
+bytes = "1.9"
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+wgpu = "24.0"
+wasmtime = "29.0"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

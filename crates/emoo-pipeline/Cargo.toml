@@ -1,0 +1,12 @@
+[package]
+name = "emoo-pipeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+emoo-css = { path = "../emoo-css" }
+emoo-gpu = { path = "../emoo-gpu" }
+emoo-html = { path = "../emoo-html" }
+emoo-layout = { path = "../emoo-layout" }
+emoo-shield = { path = "../emoo-shield" }

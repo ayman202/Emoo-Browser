@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emoo Browser Desktop</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: #0B0D11;
+      color: #EEF0F4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .wrap { width: 100%; max-width: 760px; }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px; background: #E85D2A;
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; color: #fff;
+    }
+    h1 { font-size: 26px; font-weight: 700; }
+    .sub { color: #94A3B8; font-size: 13px; margin-bottom: 24px; line-height: 1.6; }
+    .bar {
+      display: flex; gap: 8px; background: #141821; border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px; padding: 8px; margin-bottom: 14px;
+    }
+    .bar input {
+      flex: 1; background: transparent; border: none; color: #fff; font-size: 14px;
+      padding: 8px 12px; outline: none;
+    }
+    button {
+      background: #E85D2A; color: #fff; border: none; border-radius: 10px;
+      padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: #F26D3D; }
+    button.sec { background: #1E2433; color: #E2E8F0; border: 1px solid rgba(255,255,255,0.1); }
+    button.sec:hover { background: #2A3245; }
+    .opts { display: flex; align-items: center; gap: 18px; font-size: 12px; color: #CBD5E1; margin-bottom: 22px; }
+    .opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 24px; }
+    .card {
+      background: #141821; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
+      padding: 14px; text-align: center; cursor: pointer; font-size: 13px; font-weight: 600; color: #F1F5F9;
+    }
+    .card:hover { border-color: #E85D2A; }
+    .panel {
+      background: #141821; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px;
+    }
+    .panel h2 { font-size: 14px; margin-bottom: 10px; color: #E85D2A; }
+    #status { margin-top: 12px; font-size: 12px; color: #94A3B8; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">E</div>
+      <h1>Emoo Browser Desktop</h1>
+    </div>
+    <p class="sub">نسخة سطح المكتب الحقيقية — تفتح كل المواقع (فيسبوك، جيميل، إنستغرام، واتساب، نتفليكس، مواقع Cloudflare، ومكالمات الفيديو) مع حظر إعلانات وتنزيلات بدون حد للحجم.</p>
+
+    <form class="bar" id="navForm">
+      <input id="urlInput" dir="auto" type="text" placeholder="اكتب رابط أي موقع (مثال: facebook.com أو youtube.com أو netflix.com)..." />
+      <button type="submit">فتح الموقع</button>
+    </form>
+
+    <div class="opts">
+      <label><input type="checkbox" id="privateChk" /> تصفح خاص (بدون حفظ كوكيز)</label>
+      <span style="color:#16A34A;">● درع Emoo لحظر الإعلانات مفعّل</span>
+    </div>
+
+    <div class="grid">
+      <div class="card" data-url="https://www.google.com">Google</div>
+      <div class="card" data-url="https://www.youtube.com">YouTube</div>
+      <div class="card" data-url="https://www.facebook.com">Facebook</div>
+      <div class="card" data-url="https://www.instagram.com">Instagram</div>
+      <div class="card" data-url="https://mail.google.com">Gmail</div>
+      <div class="card" data-url="https://web.whatsapp.com">WhatsApp</div>
+      <div class="card" data-url="https://www.netflix.com">Netflix</div>
+      <div class="card" data-url="https://github.com">GitHub</div>
+    </div>
+
+    <div class="panel">
+      <h2>تنزيل ملف مباشر (بدون حد 25 MB)</h2>
+      <form class="bar" id="dlForm" style="margin-bottom:0;">
+        <input id="dlInput" dir="ltr" type="url" placeholder="https://example.com/large-file.zip" />
+        <button type="submit" class="sec">تنزيل إلى Downloads</button>
+      </form>
+      <div id="status"></div>
+    </div>
+  </div>
+
+  <script>
+    const invoke = window.__TAURI__?.core?.invoke;
+    const listen = window.__TAURI__?.event?.listen;
+    const statusEl = document.getElementById('status');
+
+    function normalize(raw) {
+      const s = raw.trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) return s;
+      if (s.includes('.') && !s.includes(' ')) return 'https://' + s;
+      return 'https://www.google.com/search?q=' + encodeURIComponent(s);
+    }
+
+    async function openSite(raw) {
+      const url = normalize(raw);
+      if (!url) return;
+      const isPrivate = document.getElementById('privateChk').checked;
+      statusEl.textContent = 'جاري فتح ' + url + ' ...';
+      try {
+        await invoke('open_native_site', { url, title: null, privateMode: isPrivate });
+        statusEl.textContent = 'تم فتح الموقع في نافذة Emoo أصلية.';
+      } catch (e) {
+        statusEl.textContent = 'خطأ: ' + e;
+      }
+    }
+
+    document.getElementById('navForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      openSite(document.getElementById('urlInput').value);
+    });
+
+    document.querySelectorAll('.card').forEach((card) => {
+      card.addEventListener('click', () => openSite(card.dataset.url));
+    });
+
+    document.getElementById('dlForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('dlInput').value.trim();
+      if (!url) return;
+      statusEl.textContent = 'بدأ التنزيل المباشر إلى مجلد Downloads...';
+      try {
+        await invoke('start_unlimited_download', { url, filename: null });
+      } catch (err) {
+        statusEl.textContent = 'خطأ في التنزيل: ' + err;
+      }
+    });
+
+    if (listen) {
+      listen('emoo://download-progress', (ev) => {
+        const d = ev.payload;
+        const mb = (d.received_bytes / (1024 * 1024)).toFixed(2);
+        if (d.status === 'completed') {
+          statusEl.textContent = 'اكتمل تنزيل ' + d.filename + ' (' + mb + ' MB) -> ' + (d.saved_path || 'Downloads');
+        } else if (d.status === 'failed') {
+          statusEl.textContent = 'فشل تنزيل ' + d.filename;
+        } else {
+          const total = d.total_bytes ? ' / ' + (d.total_bytes / (1024 * 1024)).toFixed(2) + ' MB' : '';
+          statusEl.textContent = 'جاري تنزيل ' + d.filename + ': ' + mb + ' MB' + total;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
