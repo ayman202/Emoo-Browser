@@ -1,0 +1,13 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>forms</title>
+<style>body{font-family:sans-serif;margin:20px} label{display:block;margin:8px 0 2px}</style></head><body>
+<h2>نموذج تسجيل</h2>
+<form action="/submit" method="get">
+<label>الاسم</label><input type="text" name="name" placeholder="اكتب اسمك">
+<label>البريد</label><input type="email" name="email" value="a@b.com">
+<label>كلمة السر</label><input type="password" name="pw" value="secret">
+<label>الدولة</label><select name="c"><option value="eg">مصر</option><option value="sa" selected>السعودية</option></select>
+<label><input type="checkbox" name="agree" checked> أوافق على الشروط</label>
+<label><input type="radio" name="g" value="m"> ذكر <input type="radio" name="g" value="f" checked> أنثى</label>
+<label>ملاحظات</label><textarea name="notes" rows="3">سطر أول</textarea><br><br>
+<input type="submit" value="إرسال"> <button type="reset">مسح</button>
+</form></body></html>

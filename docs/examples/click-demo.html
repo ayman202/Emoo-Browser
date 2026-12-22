@@ -1,0 +1,11 @@
+<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>Click test</title>
+<style>body{margin:0;font-family:sans-serif} .b{height:60px;line-height:60px;padding:0 20px;border-bottom:1px solid #ccc;display:block} a.b{color:#06c}</style></head>
+<body>
+<div class="b" id="b1">زر 1: اضغط لزيادة العداد</div>
+<div class="b" id="b2" onclick="this.style.background='gold'">زر 2: inline onclick يلوّن الخلفية</div>
+<a class="b" id="b3" href="/tmp/js/t1.html" onclick="document.getElementById('out').textContent += ' [منع الرابط]'; return false">زر 3: رابط يمنعه JS</a>
+<div id="out" style="padding:20px">العداد: 0</div>
+<script>
+let c = 0;
+document.getElementById('b1').addEventListener('click', (e) => { c++; document.getElementById('out').textContent = 'العداد: ' + c + ' (x=' + e.clientX + ')'; });
+</script></body></html>
