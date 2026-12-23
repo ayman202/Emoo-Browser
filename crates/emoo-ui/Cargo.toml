@@ -1,0 +1,13 @@
+[package]
+name = "emoo-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+emoo-gpu = { path = "../emoo-gpu" }
+emoo-js = { path = "../emoo-js" }
+emoo-net = { path = "../emoo-net" }
+emoo-pipeline = { path = "../emoo-pipeline" }
+emoo-shield = { path = "../emoo-shield" }
+tokio.workspace = true
