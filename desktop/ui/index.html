@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emoo Browser</title>
+  <style>
+    :root {
+      --bg: #0B0D11;
+      --chrome: #0D1016;
+      --bar: #141821;
+      --card: #13161D;
+      --border: rgba(255,255,255,0.09);
+      --text: #EEF0F4;
+      --muted: #94A3B8;
+      --accent: #E85D2A;
+      --accent-hover: #F26D3D;
+      --green: #16A34A;
+      --private-bg: #2E1065;
+    }
+    html:not(.dark) {
+      --bg: #F8FAFC;
+      --chrome: #E2E8F0;
+      --bar: #FFFFFF;
+      --card: #FFFFFF;
+      --border: rgba(15,23,42,0.12);
+      --text: #0F172A;
+      --muted: #64748B;
+      --private-bg: #4C1D95;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg); color: var(--text);
+      user-select: none;
+    }
+    .app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+    /* Tab Strip (38px) */
+    .tabstrip {
+      height: 38px; flex-shrink: 0;
+      display: flex; align-items: flex-end; gap: 4px;
+      padding: 6px 10px 0; background: var(--chrome);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 6px;
+      margin: 0 0 6px 8px; cursor: pointer; flex-shrink: 0;
+    }
+    .brand-icon {
+      width: 20px; height: 20px; border-radius: 5px;
+      background: var(--accent); color: #fff;
+      font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand span { font-size: 12px; font-weight: 700; }
+    .tabs {
+      flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 4px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      height: 31px; min-width: 112px; max-width: 210px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 10px; border-radius: 8px 8px 0 0;
+      font-size: 12px; color: var(--muted); cursor: pointer;
+      border: 1px solid transparent; border-bottom: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .tab.active {
+      background: var(--bar); color: var(--text); font-weight: 600;
+      border-color: var(--border);
+    }
+    .tab.private.active { background: var(--private-bg); color: #F5F3FF; }
+    .tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .tab-close {
+      border: none; background: transparent; color: inherit; opacity: 0.6;
+      width: 18px; height: 18px; border-radius: 4px; cursor: pointer; font-size: 13px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .tab-close:hover { opacity: 1; background: rgba(255,255,255,0.12); }
+    .tab-add {
+      width: 28px; height: 28px; margin-bottom: 4px; flex-shrink: 0;
+      border: none; background: transparent; color: var(--muted);
+      border-radius: 6px; font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tab-add:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+
+    /* Navigation Toolbar (50px) */
+    .toolbar {
+      height: 50px; flex-shrink: 0;
+      display: flex; align-items: center; gap: 6px;
+      padding: 0 10px; background: var(--bar);
+      border-bottom: 1px solid var(--border);
+    }
+    .icon-btn {
+      width: 30px; height: 30px; flex-shrink: 0;
+      border: none; background: transparent; color: var(--muted);
+      border-radius: 7px; cursor: pointer; font-size: 15px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+    .icon-btn.active { color: var(--accent); background: rgba(232,93,42,0.14); }
+    .icon-btn.shield-on { color: var(--green); }
+    .omnibox {
+      flex: 1; min-width: 0; height: 34px;
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 9px; padding: 0 10px;
+    }
+    .omnibox:focus-within { border-color: var(--accent); }
+    .omnibox input {
+      flex: 1; min-width: 0; border: none; background: transparent;
+      color: var(--text); font-size: 13px; outline: none; user-select: text;
+    }
+    .shield-count { font-size: 11px; font-weight: 700; color: var(--green); margin-inline-start: 2px; }
+    .shield-wrap {
+      display: inline-flex; align-items: center; gap: 2px; padding: 0 6px;
+      height: 30px; border: none; background: transparent; border-radius: 7px;
+      cursor: pointer; color: var(--green); flex-shrink: 0;
+    }
+    .shield-wrap:hover { background: rgba(22,163,74,0.12); }
+
+    /* Internal Viewport (New Tab, Downloads, History, Bookmarks, Settings) */
+    .viewport {
+      flex: 1; min-height: 0; overflow-y: auto;
+      background: var(--bg); padding: 36px 24px 48px; user-select: text;
+    }
+    .center { max-width: 820px; margin: 0 auto; }
+    .hero { text-align: center; margin-bottom: 28px; }
+    .hero-logo {
+      width: 58px; height: 58px; border-radius: 16px; margin: 0 auto 12px;
+      background: var(--accent); color: #fff; font-size: 28px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hero h1 { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+    .hero p { font-size: 13px; color: var(--muted); }
+    .big-search {
+      display: flex; gap: 8px; max-width: 640px; margin: 0 auto 28px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 6px 8px;
+    }
+    .big-search:focus-within { border-color: var(--accent); }
+    .big-search input {
+      flex: 1; border: none; background: transparent; color: var(--text);
+      font-size: 14px; padding: 8px 10px; outline: none;
+    }
+    .btn {
+      border: none; border-radius: 9px; padding: 8px 16px;
+      background: var(--accent); color: #fff; font-size: 12px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-sec {
+      border: 1px solid var(--border); border-radius: 9px; padding: 7px 13px;
+      background: var(--card); color: var(--text); font-size: 12px; cursor: pointer;
+    }
+    .btn-sec:hover { border-color: var(--accent); }
+    .stats-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 28px;
+    }
+    .stat {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; text-align: center;
+    }
+    .stat strong { display: block; font-size: 20px; color: var(--accent); margin-bottom: 2px; }
+    .stat span { font-size: 11px; color: var(--muted); }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px;
+    }
+    .site-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 12px; text-align: center;
+      cursor: pointer; transition: border-color 0.15s;
+    }
+    .site-card:hover { border-color: var(--accent); }
+    .site-card strong { display: block; font-size: 13px; margin-bottom: 3px; }
+    .site-card span { font-size: 11px; color: var(--muted); }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px;
+    }
+    .panel h2 { font-size: 18px; margin-bottom: 14px; }
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-meta { min-width: 0; flex: 1; }
+    .list-meta div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list-meta small { color: var(--muted); font-size: 11px; }
+    .hidden { display: none !important; }
+    .dl-toast {
+      margin-top: 12px; font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Tab Strip (38px) -->
+    <div class="tabstrip">
+      <div class="brand" id="brandHome" title="Emoo Browser">
+        <div class="brand-icon">E</div>
+        <span>Emoo</span>
+      </div>
+      <div class="tabs" id="tabsBar"></div>
+      <button class="tab-add" id="newTabBtn" title="تبويب جديد (Ctrl+T)">+</button>
+    </div>
+
+    <!-- Navigation Toolbar (50px) -->
+    <div class="toolbar">
+      <button class="icon-btn" id="backBtn" title="رجوع">→</button>
+      <button class="icon-btn" id="fwdBtn" title="تقدم">←</button>
+      <button class="icon-btn" id="reloadBtn" title="إعادة التحميل (Ctrl+R)">↻</button>
+      <button class="icon-btn" id="homeBtn" title="الرئيسية">⌂</button>
+
+      <form class="omnibox" id="omniboxForm">
+        <span style="color:#16A34A;font-size:12px;" title="اتصال آمن">🔒</span>
+        <input id="omniboxInput" dir="auto" type="text" placeholder="ابحث أو أدخل عنوان أي موقع... (مثال: facebook.com)" />
+        <button type="button" class="icon-btn" id="bookmarkBtn" title="حفظ في الإشارات المرجعية" style="width:24px;height:24px;">☆</button>
+      </form>
+
+      <button class="shield-wrap" id="shieldBtn" title="درع الخصوصية وحظر الإعلانات">
+        <span>🛡</span>
+        <span class="shield-count" id="shieldCount">0</span>
+      </button>
+      <button class="icon-btn" id="privateTabBtn" title="تبويب خاص (بدون كوكيز)">🕶</button>
+      <button class="icon-btn" id="downloadsBtn" title="التنزيلات">⬇</button>
+      <button class="icon-btn" id="historyBtn" title="السجل">🕘</button>
+      <button class="icon-btn" id="themeBtn" title="الوضع الداكن / الفاتح">☀</button>
+    </div>
+
+    <!-- Internal Viewport -->
+    <div class="viewport" id="viewport"></div>
+  </div>
+
+  <script>
+    const invoke = window.__TAURI__.core.invoke;
+    const listen = window.__TAURI__.event.listen;
+
+    const QUICK_SITES = [
+      { name: 'YouTube', url: 'https://www.youtube.com', desc: 'فيديو وموسيقى' },
+      { name: 'Facebook', url: 'https://www.facebook.com', desc: 'تواصل اجتماعي' },
+      { name: 'Instagram', url: 'https://www.instagram.com', desc: 'صور وريلز' },
+      { name: 'Gmail', url: 'https://mail.google.com', desc: 'بريد Google' },
+      { name: 'WhatsApp', url: 'https://web.whatsapp.com', desc: 'محادثات مشفرة' },
+      { name: 'Netflix', url: 'https://www.netflix.com', desc: 'أفلام DRM' },
+      { name: 'Google', url: 'https://www.google.com', desc: 'بحث الويب' },
+      { name: 'GitHub', url: 'https://github.com', desc: 'برمجة وتحميلات' },
+    ];
+
+    function loadJson(key, fb) {
+      try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fb; } catch { return fb; }
+    }
+    function saveJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+
+    let tabs = [];
+    let closedTabs = [];
+    let activeTabId = null;
+    let tabCounter = 0;
+    let shieldEnabled = loadJson('emoo_shield', true);
+    let blockedTotal = 0;
+    let darkMode = loadJson('emoo_dark', true);
+    let bookmarks = loadJson('emoo_bookmarks', QUICK_SITES.slice(0, 6));
+    let historyItems = loadJson('emoo_history', []);
+    let downloads = loadJson('emoo_downloads', []);
+
+    if (!darkMode) document.documentElement.classList.remove('dark');
+
+    function shortHost(u) {
+      try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; }
+    }
+    function normalizeInput(raw) {
+      const s = (raw || '').trim();
+      if (!s) return 'emoo://newtab';
+      if (s.startsWith('emoo://')) return s;
+      if (/^https?:\/\//i.test(s)) return s;
+      if (s.includes('.') && !s.includes(' ')) return 'https://' + s;
+      return 'https://www.google.com/search?q=' + encodeURIComponent(s);
+    }
+    function internalTitle(u) {
+      return ({
+        'emoo://newtab': 'تبويب جديد',
+        'emoo://downloads': 'التنزيلات',
+        'emoo://history': 'السجل',
+        'emoo://bookmarks': 'الإشارات المرجعية',
+      })[u] || shortHost(u);
+    }
+    function isBookmarked(url) {
+      return url && !url.startsWith('emoo://') && bookmarks.some((b) => b.url === url);
+    }
+
+    async function createTab(url = 'emoo://newtab', isPrivate = false) {
+      tabCounter += 1;
+      const id = 'tab-' + tabCounter;
+      const tab = {
+        id,
+        url,
+        title: isPrivate && url === 'emoo://newtab' ? 'تبويب خاص' : internalTitle(url),
+        isPrivate,
+      };
+      tabs.push(tab);
+      activeTabId = id;
+      renderAll();
+      await invoke('navigate_tab', { tabId: id, url, isPrivate });
+    }
+
+    async function switchTab(id) {
+      const tab = tabs.find((t) => t.id === id);
+      if (!tab) return;
+      activeTabId = id;
+      renderAll();
+      await invoke('activate_tab', { tabId: id, isInternal: tab.url.startsWith('emoo://') });
+    }
+
+    async function closeTab(id) {
+      const idx = tabs.findIndex((t) => t.id === id);
+      if (idx === -1) return;
+      const removed = tabs[idx];
+      if (!removed.isPrivate && removed.url !== 'emoo://newtab') {
+        closedTabs.unshift({ url: removed.url, title: removed.title });
+        closedTabs = closedTabs.slice(0, 15);
+      }
+      await invoke('close_tab_webview', { tabId: id });
+      tabs.splice(idx, 1);
+      if (tabs.length === 0) {
+        await createTab('emoo://newtab', false);
+        return;
+      }
+      if (activeTabId === id) {
+        const next = tabs[Math.min(idx, tabs.length - 1)];
+        activeTabId = next.id;
+        await invoke('activate_tab', { tabId: next.id, isInternal: next.url.startsWith('emoo://') });
+      }
+      renderAll();
+    }
+
+    async function navigateActive(raw) {
+      const tab = tabs.find((t) => t.id === activeTabId);
+      if (!tab) return;
+      const url = normalizeInput(raw);
+      tab.url = url;
+      tab.title = internalTitle(url);
+      renderAll();
+      try {
+        const finalUrl = await invoke('navigate_tab', {
+          tabId: tab.id,
+          url,
+          isPrivate: tab.isPrivate,
+        });
+        tab.url = finalUrl;
+        tab.title = finalUrl.startsWith('emoo://') ? internalTitle(finalUrl) : shortHost(finalUrl);
+        if (!tab.isPrivate && !finalUrl.startsWith('emoo://')) {
+          historyItems.unshift({ title: tab.title, url: finalUrl, at: Date.now() });
+          historyItems = historyItems.slice(0, 100);
+          saveJson('emoo_history', historyItems);
+        }
+      } catch (e) {
+        alert('تعذر فتح الرابط: ' + e);
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      const tabsBar = document.getElementById('tabsBar');
+      tabsBar.innerHTML = '';
+      tabs.forEach((tab) => {
+        const el = document.createElement('div');
+        el.className = 'tab' + (tab.id === activeTabId ? ' active' : '') + (tab.isPrivate ? ' private' : '');
+        const title = document.createElement('span');
+        title.className = 'tab-title';
+        title.textContent = (tab.isPrivate ? '🕶 ' : '') + tab.title;
+        const close = document.createElement('button');
+        close.className = 'tab-close';
+        close.textContent = '×';
+        close.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeTab(tab.id);
+        });
+        el.addEventListener('click', () => switchTab(tab.id));
+        el.appendChild(title);
+        el.appendChild(close);
+        tabsBar.appendChild(el);
+      });
+
+      const active = tabs.find((t) => t.id === activeTabId);
+      const omni = document.getElementById('omniboxInput');
+      omni.value = !active || active.url === 'emoo://newtab' ? '' : active.url;
+      document.getElementById('bookmarkBtn').textContent = active && isBookmarked(active.url) ? '★' : '☆';
+      document.getElementById('bookmarkBtn').style.color = active && isBookmarked(active.url) ? '#E85D2A' : '';
+      document.getElementById('shieldCount').textContent = shieldEnabled ? String(blockedTotal) : 'موقوف';
+      document.getElementById('shieldBtn').style.color = shieldEnabled ? '#16A34A' : '#94A3B8';
+      document.getElementById('themeBtn').textContent = darkMode ? '☀' : '☾';
+
+      renderViewport(active);
+    }
+
+    function renderViewport(active) {
+      const vp = document.getElementById('viewport');
+      if (!active || !active.url.startsWith('emoo://')) {
+        vp.classList.add('hidden');
+        return;
+      }
+      vp.classList.remove('hidden');
+
+      if (active.url === 'emoo://newtab') {
+        vp.innerHTML = `
+          <div class="center">
+            <div class="hero">
+              <div class="hero-logo">E</div>
+              <h1>Emoo Browser</h1>
+              <p>${active.isPrivate ? 'تبويب خاص — لا يُحفظ السجل أو الكوكيز' : 'تصفح كل المواقع الحقيقية داخل نفس النافذة مع حظر إعلانات وتنزيلات بدون حد'}</p>
+            </div>
+            <form class="big-search" id="heroForm">
+              <input id="heroInput" dir="auto" type="text" placeholder="ابحث في الويب أو اكتب اسم الموقع (مثال: facebook.com)..." />
+              <button class="btn" type="submit">انتقال</button>
+            </form>
+            <div class="stats-row">
+              <div class="stat"><strong>${blockedTotal}</strong><span>إعلان ومتتبع محظور</span></div>
+              <div class="stat"><strong>${historyItems.length}</strong><span>صفحة في السجل</span></div>
+              <div class="stat"><strong>${downloads.length}</strong><span>ملف تم تنزيله</span></div>
+            </div>
+            <div class="grid" id="quickGrid"></div>
+          </div>
+        `;
+        document.getElementById('heroForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          navigateActive(document.getElementById('heroInput').value);
+        });
+        const grid = document.getElementById('quickGrid');
+        QUICK_SITES.forEach((s) => {
+          const card = document.createElement('div');
+          card.className = 'site-card';
+          card.innerHTML = `<strong>${s.name}</strong><span>${s.desc}</span>`;
+          card.addEventListener('click', () => navigateActive(s.url));
+          grid.appendChild(card);
+        });
+        return;
+      }
+
+      if (active.url === 'emoo://downloads') {
+        vp.innerHTML = `
+          <div class="center">
+            <div class="panel" style="margin-bottom:16px;">
+              <h2>تنزيل ملف مباشر (بدون حد للحجم)</h2>
+              <form class="big-search" id="dlForm" style="margin:0;max-width:none;">
+                <input id="dlInput" dir="ltr" type="url" placeholder="https://example.com/large-file.zip" />
+                <button class="btn" type="submit">تنزيل</button>
+              </form>
+              <div class="dl-toast" id="dlToast"></div>
+            </div>
+            <div class="panel">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h2 style="margin:0;">سجل التنزيلات</h2>
+                <button class="btn-sec" id="clearDlBtn">مسح السجل</button>
+              </div>
+              <div id="dlList"></div>
+            </div>
+          </div>
+        `;
+        const dlList = document.getElementById('dlList');
+        if (!downloads.length) {
+          const empty = document.createElement('p');
+          empty.style.cssText = 'font-size:13px;color:var(--muted);';
+          empty.textContent = 'لا توجد تنزيلات بعد. أي ملف تحمله من أي موقع أو بالرابط أدناه يظهر هنا مباشرة بدون حد 25 MB.';
+          dlList.appendChild(empty);
+        } else {
+          downloads.forEach((d) => {
+            const row = document.createElement('div');
+            row.className = 'list-item';
+            const meta = document.createElement('div');
+            meta.className = 'list-meta';
+            const nameEl = document.createElement('div');
+            nameEl.setAttribute('dir', 'ltr');
+            nameEl.style.cssText = 'text-align:right;font-weight:600;';
+            nameEl.textContent = String(d.filename || 'download');
+            const subEl = document.createElement('small');
+            const stText = d.status === 'completed' ? 'مكتمل' : d.status === 'failed' ? 'فشل' : 'جاري التحميل...';
+            subEl.textContent = stText + (d.saved_path ? ' · ' + d.saved_path : '');
+            meta.appendChild(nameEl);
+            meta.appendChild(subEl);
+            const sizeEl = document.createElement('span');
+            sizeEl.style.cssText = 'font-size:12px;color:#E85D2A;font-weight:700;';
+            sizeEl.textContent = d.mb ? d.mb + ' MB' : '';
+            row.appendChild(meta);
+            row.appendChild(sizeEl);
+            dlList.appendChild(row);
+          });
+        }
+        document.getElementById('dlForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const url = document.getElementById('dlInput').value.trim();
+          if (!url) return;
+          document.getElementById('dlToast').textContent = 'بدأ التنزيل إلى مجلد Downloads...';
+          try {
+            await invoke('start_unlimited_download', { url, filename: null });
+          } catch (err) {
+            document.getElementById('dlToast').textContent = 'خطأ: ' + err;
+          }
+        });
+        document.getElementById('clearDlBtn').addEventListener('click', () => {
+          downloads = [];
+          saveJson('emoo_downloads', downloads);
+          renderAll();
+        });
+        return;
+      }
+
+      if (active.url === 'emoo://history') {
+        vp.innerHTML = `
+          <div class="center">
+            <div class="panel">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h2 style="margin:0;">سجل التصفح</h2>
+                <button class="btn-sec" id="clearHistBtn">مسح السجل</button>
+              </div>
+              <div id="histList"></div>
+            </div>
+          </div>
+        `;
+        const histList = document.getElementById('histList');
+        if (!historyItems.length) {
+          const empty = document.createElement('p');
+          empty.style.cssText = 'font-size:13px;color:var(--muted);';
+          empty.textContent = 'السجل فارغ حالياً.';
+          histList.appendChild(empty);
+        } else {
+          historyItems.forEach((h) => {
+            const row = document.createElement('div');
+            row.className = 'list-item';
+            row.style.cursor = 'pointer';
+            const meta = document.createElement('div');
+            meta.className = 'list-meta';
+            const titleWrap = document.createElement('div');
+            const strong = document.createElement('strong');
+            strong.textContent = String(h.title || h.url || '');
+            titleWrap.appendChild(strong);
+            const urlEl = document.createElement('small');
+            urlEl.setAttribute('dir', 'ltr');
+            urlEl.textContent = String(h.url || '');
+            meta.appendChild(titleWrap);
+            meta.appendChild(urlEl);
+            const openBtn = document.createElement('button');
+            openBtn.className = 'btn-sec';
+            openBtn.textContent = 'فتح';
+            row.appendChild(meta);
+            row.appendChild(openBtn);
+            row.addEventListener('click', () => navigateActive(String(h.url || '')));
+            histList.appendChild(row);
+          });
+        }
+        document.getElementById('clearHistBtn').addEventListener('click', () => {
+          historyItems = [];
+          saveJson('emoo_history', historyItems);
+          renderAll();
+        });
+      }
+    }
+
+    // Bind toolbar controls
+    document.getElementById('brandHome').addEventListener('click', () => navigateActive('emoo://newtab'));
+    document.getElementById('homeBtn').addEventListener('click', () => navigateActive('emoo://newtab'));
+    document.getElementById('newTabBtn').addEventListener('click', () => createTab('emoo://newtab', false));
+    document.getElementById('privateTabBtn').addEventListener('click', () => createTab('emoo://newtab', true));
+    document.getElementById('downloadsBtn').addEventListener('click', () => navigateActive('emoo://downloads'));
+    document.getElementById('historyBtn').addEventListener('click', () => navigateActive('emoo://history'));
+    document.getElementById('omniboxForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      navigateActive(document.getElementById('omniboxInput').value);
+    });
+    document.getElementById('backBtn').addEventListener('click', () => {
+      if (activeTabId) invoke('tab_action', { tabId: activeTabId, action: 'back' });
+    });
+    document.getElementById('fwdBtn').addEventListener('click', () => {
+      if (activeTabId) invoke('tab_action', { tabId: activeTabId, action: 'forward' });
+    });
+    document.getElementById('reloadBtn').addEventListener('click', () => {
+      const t = tabs.find((x) => x.id === activeTabId);
+      if (t && !t.url.startsWith('emoo://')) {
+        invoke('tab_action', { tabId: t.id, action: 'reload' });
+      }
+    });
+    document.getElementById('bookmarkBtn').addEventListener('click', () => {
+      const t = tabs.find((x) => x.id === activeTabId);
+      if (!t || t.url.startsWith('emoo://')) return;
+      if (isBookmarked(t.url)) {
+        bookmarks = bookmarks.filter((b) => b.url !== t.url);
+      } else {
+        bookmarks.unshift({ name: t.title, url: t.url, desc: shortHost(t.url) });
+      }
+      saveJson('emoo_bookmarks', bookmarks);
+      renderAll();
+    });
+    document.getElementById('shieldBtn').addEventListener('click', async () => {
+      shieldEnabled = !shieldEnabled;
+      saveJson('emoo_shield', shieldEnabled);
+      blockedTotal = await invoke('set_shield_enabled', { enabled: shieldEnabled });
+      renderAll();
+    });
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      darkMode = !darkMode;
+      saveJson('emoo_dark', darkMode);
+      document.documentElement.classList.toggle('dark', darkMode);
+      renderAll();
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && e.shiftKey && k === 't' && closedTabs.length) {
+        e.preventDefault();
+        const last = closedTabs.shift();
+        createTab(last.url, false);
+      } else if (mod && k === 't') {
+        e.preventDefault();
+        createTab('emoo://newtab', false);
+      } else if (mod && k === 'w' && activeTabId) {
+        e.preventDefault();
+        closeTab(activeTabId);
+      } else if (mod && k === 'l') {
+        e.preventDefault();
+        const o = document.getElementById('omniboxInput');
+        o.focus();
+        o.select();
+      } else if (mod && k === 'h') {
+        e.preventDefault();
+        navigateActive('emoo://history');
+      }
+    });
+
+    // Live updates from Rust backend
+    listen('emoo://tab-updated', (ev) => {
+      const { tab_id, url, blocked_total } = ev.payload;
+      blockedTotal = blocked_total;
+      const t = tabs.find((x) => x.id === tab_id);
+      if (t && url && !url.startsWith('emoo://')) {
+        t.url = url;
+        t.title = shortHost(url);
+      }
+      if (tab_id === activeTabId) {
+        document.getElementById('omniboxInput').value = url;
+        document.getElementById('shieldCount').textContent = shieldEnabled ? String(blockedTotal) : 'موقوف';
+      }
+      const tabEls = document.querySelectorAll('.tab-title');
+      tabs.forEach((item, i) => {
+        if (tabEls[i]) tabEls[i].textContent = (item.isPrivate ? '🕶 ' : '') + item.title;
+      });
+    });
+
+    listen('emoo://download-progress', (ev) => {
+      const d = ev.payload;
+      const mb = d.received_bytes ? (d.received_bytes / (1024 * 1024)).toFixed(2) : '';
+      const idx = downloads.findIndex((x) => x.filename === d.filename && x.status === 'downloading');
+      const entry = { filename: d.filename, status: d.status, mb, saved_path: d.saved_path };
+      if (idx >= 0) downloads[idx] = entry;
+      else downloads.unshift(entry);
+      downloads = downloads.slice(0, 40);
+      saveJson('emoo_downloads', downloads);
+      const toast = document.getElementById('dlToast');
+      if (toast) {
+        toast.textContent = d.status === 'completed'
+          ? 'اكتمل تنزيل ' + d.filename + (mb ? ' (' + mb + ' MB)' : '')
+          : d.status === 'failed'
+            ? 'فشل تنزيل ' + d.filename
+            : 'جاري تنزيل ' + d.filename + (mb ? ': ' + mb + ' MB' : '...');
+      }
+      const active = tabs.find((t) => t.id === activeTabId);
+      if (active && active.url === 'emoo://downloads') renderViewport(active);
+    });
+
+    // Start with first tab
+    createTab('emoo://newtab', false);
+  </script>
+</body>
+</html>
