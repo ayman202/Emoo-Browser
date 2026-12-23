@@ -1,9 +1,0 @@
-[package]
-name = "emoo-gpu"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-
-[dependencies]
-emoo-css = { path = "../emoo-css" }
-emoo-layout = { path = "../emoo-layout" }

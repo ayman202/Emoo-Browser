@@ -1,9 +1,0 @@
-[package]
-name = "emoo-css"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-
-[dependencies]
-emoo-html = { path = "../emoo-html" }
-rustc-hash.workspace = true

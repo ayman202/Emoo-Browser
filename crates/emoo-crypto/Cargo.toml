@@ -1,5 +1,0 @@
-[package]
-name = "emoo-crypto"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
